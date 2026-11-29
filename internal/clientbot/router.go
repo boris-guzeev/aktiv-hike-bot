@@ -2,6 +2,9 @@ package clientbot
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"html"
 	"strings"
 
 	"github.com/boris-guzeev/aktiv-hike-bot/internal/config"
@@ -60,6 +63,10 @@ func (r *router) Route(ctx context.Context, u tgbot.Update) error {
 }
 
 func (r *router) routeMessage(ctx context.Context, m *tgbot.Message) error {
+	if isMoroccoStart(m) {
+		return errors.Join(r.notifyMoroccoReferral(m), r.showMainMenu(m.Chat.ID))
+	}
+
 	switch m.Text {
 	case "🥾 Актуальные хайки":
 		return r.hikeHandler.ListActualHikes(ctx, m)
@@ -91,6 +98,39 @@ func (r *router) routeMessage(ctx context.Context, m *tgbot.Message) error {
 	}
 
 	return r.showMainMenu(m.Chat.ID)
+}
+
+func isMoroccoStart(m *tgbot.Message) bool {
+	return m != nil && m.IsCommand() && m.Command() == "start" &&
+		strings.EqualFold(strings.TrimSpace(m.CommandArguments()), "marocco")
+}
+
+func (r *router) notifyMoroccoReferral(m *tgbot.Message) error {
+	if m.From == nil {
+		return nil
+	}
+
+	name := strings.TrimSpace(m.From.FirstName + " " + m.From.LastName)
+	if name == "" {
+		name = "Пользователь"
+	}
+
+	username := ""
+	if m.From.UserName != "" {
+		username = " (@" + html.EscapeString(m.From.UserName) + ")"
+	}
+
+	text := fmt.Sprintf(
+		"🌍 <a href=\"tg://user?id=%d\">%s</a>%s перешел с сайта Марокко",
+		m.From.ID,
+		html.EscapeString(name),
+		username,
+	)
+	msg := tgbot.NewMessage(r.cfg.AdminChatID, text)
+	msg.ParseMode = tgbot.ModeHTML
+
+	_, err := r.bot.Send(msg)
+	return err
 }
 
 func (r *router) showMainMenu(chatID int64) error {
