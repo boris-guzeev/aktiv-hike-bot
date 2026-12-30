@@ -7,6 +7,8 @@ import (
 	"html"
 	"strings"
 
+	"github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/ui/profile"
+	userService "github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/user/service"
 	"github.com/boris-guzeev/aktiv-hike-bot/internal/config"
 	tgbot "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 
@@ -17,6 +19,7 @@ import (
 )
 
 type router struct {
+	users        userService.Service
 	bot          *tgbot.BotAPI
 	cfg          config.ClientBot
 	hikeHandler  *hikeHandler.Handler
@@ -24,8 +27,9 @@ type router struct {
 	relayHandler *relay.Handler
 }
 
-func NewRouter(b *tgbot.BotAPI, c config.ClientBot, hH *hikeHandler.Handler, bH *bookingHandler.Handler) *router {
+func NewRouter(b *tgbot.BotAPI, c config.ClientBot, hH *hikeHandler.Handler, bH *bookingHandler.Handler, users userService.Service) *router {
 	return &router{
+		users:        users,
 		bot:          b,
 		cfg:          c,
 		hikeHandler:  hH,
@@ -70,6 +74,10 @@ func (r *router) routeMessage(ctx context.Context, m *tgbot.Message) error {
 	switch m.Text {
 	case "🥾 Актуальные хайки":
 		return r.hikeHandler.ListActualHikes(ctx, m)
+
+	case common.ProfileButton:
+		r.hikeHandler.ResetFSM(m.From.ID)
+		return r.showProfile(ctx, m)
 
 	case "ℹ️ Помощь":
 		r.hikeHandler.ResetFSM(m.From.ID)
@@ -183,4 +191,19 @@ func (r *router) routeAdminCallback(ctx context.Context, q *tgbot.CallbackQuery)
 	default:
 		return nil
 	}
+}
+
+func (r *router) showProfile(ctx context.Context, m *tgbot.Message) error {
+	p, err := r.users.GetProfile(ctx, userService.TelegramUser{
+		TgUserID: m.From.ID, TgUsername: m.From.UserName,
+		FullName: strings.TrimSpace(m.From.FirstName + " " + m.From.LastName),
+	})
+	msg := tgbot.NewMessage(m.Chat.ID, "Не удалось загрузить личный кабинет. Попробуйте ещё раз чуть позже.")
+	if err == nil {
+		msg.Text = profile.Format(p)
+		msg.ParseMode = tgbot.ModeHTML
+	}
+	msg.ReplyMarkup = common.MainMenu()
+	_, sendErr := r.bot.Send(msg)
+	return errors.Join(err, sendErr)
 }

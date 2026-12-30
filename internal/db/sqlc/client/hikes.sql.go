@@ -139,7 +139,7 @@ func (q *Queries) GetHikeDetails(ctx context.Context, id int32) (GetHikeDetailsR
 
 const getTelegramUserByID = `-- name: GetTelegramUserByID :one
 SELECT id, tg_user_id, tg_username, full_name,
-       initial_hikes_count, initial_distance_km, initial_elevation_gain_m
+       initial_hikes_count, initial_distance_km, initial_elevation_gain_m, initial_points
 FROM telegram_users
 WHERE id = $1
 `
@@ -152,6 +152,7 @@ type GetTelegramUserByIDRow struct {
 	InitialHikesCount     int32          `db:"initial_hikes_count" json:"initial_hikes_count"`
 	InitialDistanceKm     pgtype.Numeric `db:"initial_distance_km" json:"initial_distance_km"`
 	InitialElevationGainM int32          `db:"initial_elevation_gain_m" json:"initial_elevation_gain_m"`
+	InitialPoints         int32          `db:"initial_points" json:"initial_points"`
 }
 
 func (q *Queries) GetTelegramUserByID(ctx context.Context, id int32) (GetTelegramUserByIDRow, error) {
@@ -165,6 +166,7 @@ func (q *Queries) GetTelegramUserByID(ctx context.Context, id int32) (GetTelegra
 		&i.InitialHikesCount,
 		&i.InitialDistanceKm,
 		&i.InitialElevationGainM,
+		&i.InitialPoints,
 	)
 	return i, err
 }

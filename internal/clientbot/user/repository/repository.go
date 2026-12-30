@@ -33,6 +33,7 @@ func (r *repository) GetByID(ctx context.Context, id int32) (service.TelegramUse
 		TgUserID:              rawUser.TgUserID,
 		TgUsername:            rawUser.TgUsername.String,
 		FullName:              rawUser.FullName.String,
+		InitialPoints:         rawUser.InitialPoints,
 		InitialHikesCount:     rawUser.InitialHikesCount,
 		InitialDistanceKm:     distance.Float64,
 		InitialElevationGainM: rawUser.InitialElevationGainM,
@@ -63,4 +64,16 @@ func toPgText(s string) pgtype.Text {
 
 func toPgInt4(i int32) pgtype.Int4 {
 	return pgtype.Int4{Int32: i, Valid: true}
+}
+
+func (r *repository) ListUserAchievements(ctx context.Context, id int32) ([]service.Achievement, error) {
+	rows, err := r.queries.ListUserAchievements(ctx, id)
+	if err != nil {
+		return nil, logger.WrapError(err)
+	}
+	items := make([]service.Achievement, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, service.Achievement{Name: row.Name, Description: row.Description, Value: row.Value.Int32})
+	}
+	return items, nil
 }

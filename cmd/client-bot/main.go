@@ -84,7 +84,7 @@ func main() {
 	bookHnd := bookingHandler.New(bot, cfg, userSrv, adminSrv, hikeSrv, bookSrv)
 
 	// Init Router
-	router := clientbot.NewRouter(bot, cfg, hikeHnd, bookHnd)
+	router := clientbot.NewRouter(bot, cfg, hikeHnd, bookHnd, userSrv)
 
 	// Init Notification Worker
 	workerRepo := notificationRepository.New(log, queries)

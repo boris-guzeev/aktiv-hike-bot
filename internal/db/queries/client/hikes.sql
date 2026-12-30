@@ -62,7 +62,7 @@ RETURNING id;
 
 -- name: GetTelegramUserByID :one
 SELECT id, tg_user_id, tg_username, full_name,
-       initial_hikes_count, initial_distance_km, initial_elevation_gain_m
+       initial_hikes_count, initial_distance_km, initial_elevation_gain_m, initial_points
 FROM telegram_users
 WHERE id = $1;
 
