@@ -13,6 +13,7 @@ import (
 
 	"github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/hike/fsm"
 	"github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/hike/service"
+	"github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/ui/common"
 	hikeUI "github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/ui/hike"
 )
 
@@ -30,13 +31,9 @@ func (h *Handler) ListActualHikes(ctx context.Context, m *tgbot.Message) error {
 	// Set FSM
 	h.fsm.SetActualHikes(m.From.ID, ids)
 
-	if len(rows) == 0 {
-		_, err = h.bot.Send(tgbot.NewMessage(m.Chat.ID, "Пока нет актуальных хайков."))
-		return err
-	}
-
 	msg := tgbot.NewMessage(m.Chat.ID, buildActualHikesListMessage(rows))
 
+	msg.ReplyMarkup = common.MainMenu()
 	msg.ParseMode = tgbot.ModeHTML
 	if _, err := h.bot.Send(msg); err != nil {
 		return logger.WrapError(err)
@@ -179,6 +176,10 @@ func (h *Handler) sendText(chatID int64, text string) error {
 }
 
 func buildActualHikesListMessage(hikes []service.HikeListItem) string {
+	if len(hikes) == 0 {
+		return "Пока нет актуальных хайков."
+	}
+
 	var b strings.Builder
 
 	b.WriteString("🥾 <b>Актуальные хайки</b>\n\n")

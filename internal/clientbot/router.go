@@ -165,7 +165,8 @@ func (r *router) showHelp(chatID int64) error {
 `
 
 	msg := tgbot.NewMessage(chatID, text)
-	msg.ParseMode = "HTML"
+	msg.ParseMode = tgbot.ModeHTML
+	msg.ReplyMarkup = common.MainMenu()
 
 	_, err := r.bot.Send(msg)
 	return err
