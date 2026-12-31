@@ -21,10 +21,12 @@ type Achievement struct {
 
 type Profile struct {
 	TelegramUser
-	Achievements []Achievement
+	Achievements    []Achievement
+	CompletedEvents []string
 }
 
 type Repository interface {
+	ListCompletedEvents(context.Context, int32) ([]string, error)
 	ListUserAchievements(context.Context, int32) ([]Achievement, error)
 	GetByID(ctx context.Context, id int32) (TelegramUser, error)
 	UpsertTelegramUser(ctx context.Context, tgUser TelegramUser) (int32, error)
@@ -65,5 +67,9 @@ func (s *service) GetProfile(ctx context.Context, sender TelegramUser) (Profile,
 	if err != nil {
 		return Profile{}, err
 	}
-	return Profile{TelegramUser: user, Achievements: achievements}, nil
+	events, err := s.repo.ListCompletedEvents(ctx, id)
+	if err != nil {
+		return Profile{}, err
+	}
+	return Profile{TelegramUser: user, CompletedEvents: events, Achievements: achievements}, nil
 }

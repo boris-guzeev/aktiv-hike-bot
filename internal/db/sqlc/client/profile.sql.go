@@ -7,9 +7,43 @@ package client
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const listCompletedEvents = `-- name: ListCompletedEvents :many
+SELECT h.title_ru, h.starts_at
+FROM bookings b
+JOIN hikes h ON h.id = b.hike_id
+WHERE b.user_id = $1 AND b.status = 'completed'
+ORDER BY h.starts_at DESC, h.id DESC
+`
+
+type ListCompletedEventsRow struct {
+	TitleRu  string    `db:"title_ru" json:"title_ru"`
+	StartsAt time.Time `db:"starts_at" json:"starts_at"`
+}
+
+func (q *Queries) ListCompletedEvents(ctx context.Context, userID int32) ([]ListCompletedEventsRow, error) {
+	rows, err := q.db.Query(ctx, listCompletedEvents, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCompletedEventsRow
+	for rows.Next() {
+		var i ListCompletedEventsRow
+		if err := rows.Scan(&i.TitleRu, &i.StartsAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const listUserAchievements = `-- name: ListUserAchievements :many
 SELECT a.name, a.description, ua.value

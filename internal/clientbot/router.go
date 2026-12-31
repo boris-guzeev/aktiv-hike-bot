@@ -201,8 +201,15 @@ func (r *router) showProfile(ctx context.Context, m *tgbot.Message) error {
 	})
 	msg := tgbot.NewMessage(m.Chat.ID, "Не удалось загрузить личный кабинет. Попробуйте ещё раз чуть позже.")
 	if err == nil {
-		msg.Text = profile.Format(p)
 		msg.ParseMode = tgbot.ModeHTML
+		messages := profile.Messages(p)
+		for _, part := range messages[:len(messages)-1] {
+			msg.Text = part
+			if _, err := r.bot.Send(msg); err != nil {
+				return err
+			}
+		}
+		msg.Text = messages[len(messages)-1]
 	}
 	msg.ReplyMarkup = common.MainMenu()
 	_, sendErr := r.bot.Send(msg)

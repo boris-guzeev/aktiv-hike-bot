@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/boris-guzeev/aktiv-hike-bot/internal/clientbot/user/service"
 	sqlc "github.com/boris-guzeev/aktiv-hike-bot/internal/db/sqlc/client"
@@ -64,6 +65,19 @@ func toPgText(s string) pgtype.Text {
 
 func toPgInt4(i int32) pgtype.Int4 {
 	return pgtype.Int4{Int32: i, Valid: true}
+}
+
+func (r *repository) ListCompletedEvents(ctx context.Context, id int32) ([]string, error) {
+	rows, err := r.queries.ListCompletedEvents(ctx, id)
+	if err != nil {
+		return nil, logger.WrapError(err)
+	}
+	events := make([]string, 0, len(rows))
+	zone := time.FixedZone("Tbilisi", 4*60*60)
+	for _, row := range rows {
+		events = append(events, row.StartsAt.In(zone).Format("02.01.2006")+" · "+row.TitleRu)
+	}
+	return events, nil
 }
 
 func (r *repository) ListUserAchievements(ctx context.Context, id int32) ([]service.Achievement, error) {

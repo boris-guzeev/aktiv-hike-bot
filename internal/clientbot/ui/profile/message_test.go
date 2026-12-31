@@ -29,3 +29,27 @@ func TestFormatWithoutAwards(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestHistoryMessages(t *testing.T) {
+	p := service.Profile{}
+	if got := Messages(p); len(got) != 1 || !strings.Contains(got[0], "Завершённых мероприятий пока нет.") {
+		t.Fatal(got)
+	}
+	p.CompletedEvents = []string{"02.01.2026 · А & Б", "01.01.2026 · <Хайк>"}
+	got := Messages(p)
+	if len(got) != 1 || !strings.Contains(got[0], "История мероприятий</b>\n• 02.01.2026 · А &amp; Б\n• 01.01.2026 · &lt;Хайк&gt;") || strings.Contains(got[0], "первый маршрут") {
+		t.Fatal(got)
+	}
+	for i := 0; i < 100; i++ {
+		p.CompletedEvents = append(p.CompletedEvents, strings.Repeat("маршрут", 20))
+	}
+	got = Messages(p)
+	if len(got) < 2 || strings.Count(strings.Join(got, ""), "• ") != len(p.CompletedEvents) {
+		t.Fatal("lost history entries")
+	}
+	for _, msg := range got {
+		if len(msg) > 4096 {
+			t.Errorf("message too long: %d", len(msg))
+		}
+	}
+}

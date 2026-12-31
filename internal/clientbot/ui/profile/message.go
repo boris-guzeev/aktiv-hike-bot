@@ -21,7 +21,7 @@ func Format(p service.Profile) string {
 	b.WriteString("\n\n🏆 <b>Мои достижения</b>")
 	if len(p.Achievements) == 0 {
 		b.WriteString("\nЗдесь появятся ваши первые награды.")
-		if p.InitialHikesCount == 0 && p.InitialDistanceKm == 0 && p.InitialElevationGainM == 0 && p.InitialPoints == 0 {
+		if len(p.CompletedEvents) == 0 && p.InitialHikesCount == 0 && p.InitialDistanceKm == 0 && p.InitialElevationGainM == 0 && p.InitialPoints == 0 {
 			b.WriteString("\n\nВыберите первый маршрут в разделе «🥾 Актуальные хайки».")
 		}
 	}
@@ -33,4 +33,31 @@ func Format(p service.Profile) string {
 		b.WriteString("</b>\n" + html.EscapeString(a.Description))
 	}
 	return b.String()
+}
+
+// Messages keeps each history entry intact across Telegram messages.
+func Messages(p service.Profile) []string {
+	const heading = "📅 <b>История мероприятий</b>"
+	messages := []string{Format(p)}
+	history := heading
+	if len(p.CompletedEvents) == 0 {
+		history += "\nЗавершённых мероприятий пока нет."
+	}
+	for _, event := range p.CompletedEvents {
+		title := []rune(event)
+		if len(title) > 500 {
+			event = string(title[:500]) + "…"
+		}
+		line := "\n• " + html.EscapeString(event)
+		if len(history)+len(line) > 4000 {
+			messages = append(messages, history)
+			history = heading
+		}
+		history += line
+	}
+	if len(messages) == 1 && len(messages[0])+2+len(history) <= 4000 {
+		messages[0] += "\n\n" + history
+		return messages
+	}
+	return append(messages, history)
 }
